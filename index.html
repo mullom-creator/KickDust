@@ -1,17 +1,17 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kickdust • Off-road time trials</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kickdust 0.7.1 • Off-road time trials</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#171d20;color:#fff5dc;font: bold 14px Arial,sans-serif;user-select:none}main{max-width:1540px;margin:auto}header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{padding:16px 3%}h1{margin:0 auto 0 0;font:italic 1000 clamp(22px,3vw,42px)/1 Arial;letter-spacing:-.075em;transform:skew(-6deg)}i{color:#ff6536}h1:before{content:'';display:inline-block;background:repeating-linear-gradient(90deg,#ff6536 0 7px,transparent 7px 10px);width:28px;height:.7em;transform:skew(-14deg);margin-right:6px}button,select{font:inherit;color:inherit;padding:11px 15px;border-radius:7px;border:1px solid #465054;background:#263035;cursor:pointer}button:hover,select:hover{border-color:#ffba63}.hot,button.on{color:#181f23;background:#ff7846;border-color:transparent}section{position:relative;overflow:hidden}canvas{display:block;width:100%;height:clamp(360px,66vh,820px);touch-action:none}#hint{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:#16272aee;padding:12px 20px;border-radius:7px;text-align:center;width:max-content;max-width:93%;pointer-events:none}#hint:empty{display:none}footer{justify-content:space-between;color:#bac6c5;font-size:13px}b{color:#fff5de}#setup{padding:16px 3%;background:#293435}label{flex:1;min-width:136px}output{color:#ffc073;float:right}input{width:100%;accent-color:#ff7344;cursor:pointer}#pads{display:none;touch-action:none}#pads button{flex:1;touch-action:none;padding:14px 4px}#pads button:nth-child(2){margin-right:8%}small{color:#abc0bd} @media(pointer:coarse),(max-width:760px){#pads{display:flex;padding:10px;gap:6px}header{gap:6px;padding:9px}header button,select{font-size:12px;padding:9px}canvas{height:60svh}footer{font-size:11px}#hint{font-size:12px}}@media(max-height:520px){canvas{height:66svh;min-height:200px}header{padding:5px}#pads{padding:4px}}
 </style>
 <main><header><h1>KICK<i>DUST</i></h1><select id=track aria-label="Course"><option>01 · Copper Wash</option><option>02 · Pine Divide</option><option>03 · Lunar Ridge</option></select><button id=garage>Garage</button><button id=remount>Remount</button><button id=reset>↻ Restart</button><button id=pause>Pause</button></header>
-<div id=setup hidden><div id=sliders class=row></div><div class=row style="margin-top:12px"><button id=stock>Stock</button><button id=trail>Trail</button><button id=monster>Big rear</button><button id=done class=hot>Ride</button><small>Bounce controls rebound from 0% (damped) to 240% (very springy). Tuning restarts the race.</small></div></div>
+<div id=setup hidden><div id=sliders class=row></div><div class=row style="margin-top:12px"><button id=stock>Stock</button><button id=trail>Trail</button><button id=monster>Big rear</button><button id=done class=hot>Ride</button><small>Gearing · Slide left for a quicker launch or right for higher top speed. Five automatic gears, with a short surge after each upshift.</small><small>Bounce controls rebound from 0% (damped) to 240% (very springy). Tuning restarts the race.</small></div></div>
 <section><canvas id=screen></canvas><div id=hint></div></section>
 <div id=pads class=row><button data-k=a>↶ Back</button><button data-k=d>Forward ↷</button><button data-k=s>Brake</button><button data-k=w class=hot>Gas</button></div>
 <footer><div><b>↑ / W</b> Gas　 <b>↓ / S</b> Brake　 <b>← → / A D</b> Lean　 <b>R</b> Remount　 <b>P</b> Pause</div><div><button id=sound>Engine · On</button><button id=music>Music · On</button> <input type=range id=mix aria-label="Music volume" min=0 max=100 value=55 style="width:92px;vertical-align:middle"> <button id=change>Custom engine</button><input id=clip type=file hidden accept="audio/*" aria-label="Engine sample"><button id=mouse>Mouse riding · Off</button> <button id=ghost>Ghost · On</button></div></footer></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('screen'),c=cv.getContext('2d'),{sin,cos,abs,min,max,PI,floor,hypot}=Math,clamp=(x,l,h)=>max(l,min(h,x)),tau=2*PI,dt=1/240;
-let cfg=[36,36,150,100,100,100],keys={},course=0,L,road,B,t,air,longest,flight,startX,dist,record,run,mode,show=true,mouse=false,held=false,mx=0,my=0,cam,Y,zoom,toast='',ttl=0,W,H,dust=[];
-['Rear radius','Front radius','Wheelbase','Spring rate','Drive','Bounce'].forEach((n,i)=>{
-$('sliders').insertAdjacentHTML('beforeend','<label>'+n+' <output id=o'+i+'></output><input type=range id=i'+i+' min='+[16,16,125,35,60,0][i]+' max='+[105,105,245,255,165,240][i]+'></label>');
+let cfg=[36,36,150,100,50,100],keys={},course=0,L,road,B,t,air,longest,flight,startX,dist,record,run,mode,show=true,mouse=false,held=false,mx=0,my=0,cam,Y,zoom,toast='',ttl=0,W,H,dust=[];
+['Rear radius','Front radius','Wheelbase','Spring rate','Gearing','Bounce'].forEach((n,i)=>{
+$('sliders').insertAdjacentHTML('beforeend','<label>'+n+' <output id=o'+i+'></output><input type=range id=i'+i+' min='+[16,16,125,35,0,0][i]+' max='+[105,105,245,255,100,240][i]+'></label>');
 $('i'+i).oninput=e=>{cfg[i]=+e.target.value;reset()}});
 let ditches=[],wrecks=0,reason='',impact=0;
 function build(){
@@ -40,23 +40,23 @@ while(x<L-18){
  for(let [w,h] of section)add(w*sx,h*sy);
  k++}
 add(L-x+10,0);
-record=null;try{record=JSON.parse(localStorage.getItem('kickdust4-'+course))}catch{}reset()}
+record=null;try{record=JSON.parse(localStorage.getItem('kickdust7-'+course))}catch{}reset()}
 function ground(x){
 if(x<10)return 0;let a=0,b=road.length-1;while(a<b){let m=(a+b+1)>>1;if(road[m][0]<=x)a=m;else b=m-1}
 let [s,y,w,h]=road[a];return y+h*.5*(1-cos(PI*min(1,(x-s)/w)))}
 let cans=[],boost=0,coast=0,landed=0;
 function reset(){
  boost=coast=landed=0;
- cans=[[137,424],[166,557],[208,641]][course].map(x=>({x,y:ground(x)+.77,used:false}));
-gear=0;rpm=shift=0;
-cfg[2]=max(cfg[2],cfg[0]+cfg[1]+8);cfg.forEach((v,i)=>{$('i'+i).value=v;$('o'+i).textContent=v+(i<3?' cm':'%')});
+ cans=[[137,365],[166,587],[208,641]][course].map(x=>({x,y:ground(x)+.77,used:false}));
+resetGears();
+cfg[2]=max(cfg[2],cfg[0]+cfg[1]+8);cfg.forEach((v,i)=>{$('i'+i).value=v;$('o'+i).textContent=i===4?(v===50?'Balanced':abs(2*v-100)+'% '+(v<50?'torque':'speed')):v+(i<3?' cm':'%')});
 let r=cfg[0]/100,f=cfg[1]/100,l=cfg[2]/200;
 B={x:0,y:.32+max(r,f)-.045,v:0,u:0,a:0,w:0,q:0,r,f,l,z:[0,0],p:[0,0],g:2};wrecks=0;t=air=flight=longest=dist=ttl=0;cam=0;Y=B.y;zoom=1;run=[];dust=[];held=false;mode='ready';$('pause').textContent='Pause'}
 function pause(){if(mode=='run')mode='paused';else if(mode=='paused')mode='run';$('pause').textContent=mode=='paused'?'Resume':'Pause';held=false}
 $('remount').onclick=recover;$('pause').onclick=pause;$('reset').onclick=reset;$('track').onchange=()=>{build();$('track').blur()};
 $('garage').onclick=()=>{if(mode=='run')pause();$('setup').hidden=!$('setup').hidden};
 $('done').onclick=()=>{$('setup').hidden=true;if(mode=='paused')pause()};
-$('stock').onclick=()=>{cfg=[36,36,150,100,100,100];reset()};$('trail').onclick=()=>{cfg=[44,38,166,92,80,55];reset()};$('monster').onclick=()=>{cfg=[98,23,166,108,130,152];reset()};
+$('stock').onclick=()=>{cfg=[36,36,150,100,50,100];reset()};$('trail').onclick=()=>{cfg=[44,38,166,92,20,55];reset()};$('monster').onclick=()=>{cfg=[98,23,166,108,35,152];reset()};
 $('ghost').onclick=()=>{$('ghost').textContent='Ghost · '+((show=!show)?'On':'Off')};
 $('mouse').onclick=()=>{held=false;$('mouse').textContent='Mouse riding · '+((mouse=!mouse)?'On':'Off')};
 const code=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase());
@@ -73,11 +73,11 @@ function recover(){
  for(let [a,b] of ditches)if(B.x>=a-1&&B.x<b+2)x=a-11;
  while(x>0&&abs(ground(x+B.l)-ground(x-B.l))>.18)x=max(0,x-.25);
  let y=max(ground(x),ground(x-B.l),ground(x+B.l));
- Object.assign(B,{x,y:y+max(B.r,B.f)+.32,v:0,u:0,w:0,a:0,q:0,kick:0,g:2,p:[0,0],z:[0,0]});
+ resetGears();Object.assign(B,{x,y:y+max(B.r,B.f)+.32,v:0,u:0,w:0,a:0,q:0,kick:0,g:2,p:[0,0],z:[0,0]});
  flight=0;Y=B.y;cam=x;dust=[];mode='run';toast='Back on track · '+wrecks+' wreck'+(wrecks===1?'':'s');ttl=1.2;
 }
 function rollout(){
- const b=B,floor=ground(L)+.29+max(b.r,b.f);
+ rev*=.997;const b=B,floor=ground(L)+.29+max(b.r,b.f);
  coast+=dt;
  if(!landed){
    b.u-=9.81*dt;b.y+=b.u*dt;
@@ -90,6 +90,29 @@ function rollout(){
  b.q*=.98;b.a*=.98;b.p=[.03,.03];
  b.x+=b.v*dt;b.z[0]-=b.v*dt/b.r;b.z[1]-=b.v*dt/b.f;
 }
+let surge=0,lockout=0,throttle=0,rev=0;
+function resetGears(){gear=rpm=shift=surge=lockout=throttle=rev=0}
+function transmission(b,gas,brake){
+ const tune=cfg[4]/100,wheel=Math.pow(b.r/.36,.24);
+ const ratios=[6,10.6,15.3,21.5,36],scale=(.84+.42*tune)*wheel;
+ const speed=max(0,b.v)/scale;
+ lockout=max(0,lockout-dt);shift=max(0,shift-dt);
+ throttle+=(gas-throttle)*dt*(gas>throttle?2.65:14);
+ if(b.g&&lockout<=0){
+  if(gear<4&&speed>=ratios[gear]&&gas>.15&&!brake){
+   gear++;shift=.105;surge=.48;lockout=.52;
+  }else if(gear>0&&speed<ratios[gear-1]*.73){
+   gear--;shift=.065;surge=0;lockout=.2
+  }
+ }
+ if(!gas||brake)surge=0;
+ if(b.g&&shift===0)surge=max(0,surge-dt);
+ rev=clamp(speed/ratios[gear],0,1);
+ const power=[15,14,13,12,11][gear]*(1.24-.51*tune);
+ const curve=.72+.35*sin(PI*rev*.87);
+ const cut=gear===4?clamp((1-speed/(36*(boost?1.23:1)))*5,0,1):1;
+ return throttle*power*curve*cut*(shift>0 ? .12:1+surge*1.38)*(boost?1.55:1)
+}
 function step(){
 if(mode==='finish'){rollout();return}
 if(mode==='run')boost=max(0,boost-dt);
@@ -100,7 +123,7 @@ if(mode=='ready'&&gas>0){mode='run';document.activeElement?.blur();$('setup').hi
 if(mode!='run')return;
 if(t%8==0)run.push(pose());t++;ttl-=dt;
 let rebound=0,b=B,C=cos(b.a),S=sin(b.a),inertia=.32+.48*b.l*b.l,fx=-.004*b.v*abs(b.v)-.18*Math.tanh(b.v),fy=-9.81,M=0,g=0;
-b.q+=(lean-b.q)*dt*9;
+const torque=transmission(b,gas,brake);b.q+=(lean-b.q)*dt*9;
 for(let i=0;i<2;i++){
 let r=i?b.f:b.r,ax=i?b.l:-b.l,ay=r-max(b.r,b.f)-.32,dx=C*ax-S*ay,dy=S*ax+C*ay,x=b.x+dx,y=b.y+dy;
 let slope=(ground(x+.035)-ground(x-.035))/.07,N=1/hypot(1,slope),T=slope*N,
@@ -108,7 +131,7 @@ pen=r-(y-ground(x))*N,vx=b.v-b.w*dy,vy=b.u+b.w*dx,vn=vy*N-vx*T,vt=vx*N+vy*T;
 if(pen>.225){b.y+=(pen-.225)/N;pen=.225}b.p[i]=clamp(pen,0,.24);
 if(pen>0){if(flight>.1)rebound=max(rebound,-vn*max(0,cfg[5]-100)/140*.69);if(flight>.32)impact=max(impact,-vn*abs(sin(b.a-Math.atan(slope))));
 let F=clamp(pen*170*cfg[3]/100-vn*(cfg[5]<=100?24-.14*cfg[5]:10-.062* (cfg[5]-100))*Math.sqrt(cfg[3]/100)+max(0,pen-.2)*2300*min(1,cfg[5]/100),0,190);
-let drive=(i?.26:.84)*gas*(boost?22:13)*cfg[4]/100*Math.pow(.36/r,.48)*clamp(1-Math.pow(max(0,vt)/((boost?44:35)*Math.pow(r/.36,.24)),2),0,1);
+let drive=(i?.26:.84)*torque*Math.pow(.36/r,.35);
 let grip=clamp(drive-brake*11*Math.tanh(vt*2),-F*1.7,F*1.7),X=grip*N-F*T,U=F*N+grip*T;
 fx+=X<0&&b.v>4&&!brake?X*(.25+.42*min(1,abs(b.a-Math.atan(slope)))):X;fy+=U;M+=(dx-.31*b.q*C)*U-(dy-.31*b.q*S+.10)*X;g++;
 b.z[i]-=vt/r*dt;if(!i&&b.v>1&&t%5===0)spray(x,1+floor(min(3,b.v*.08+gas+brake*2)),1.4+min(5,b.v*.15+gas+brake*2));
@@ -129,7 +152,7 @@ if(headY<ground(headX)+.18||b.y<ground(b.x)+.09||(g&&cos(b.a)<.13)||impact>16){
  boost=0;spray(b.x,58,8,true);reason=impact>16?'Hard landing':'Wipeout';wrecks++;mode='crash';held=false;flight=0;
  b.v=b.u=b.w=0;b.a=b.a<0?-1.86:1.86;b.y=ground(b.x)+b.l+.24;
 }
-else if(b.x>=L){mode='finish';boost=0;b.rollSpeed=b.v;held=false;toast='Finish';if(!record||t<record.t){record={t,run};toast='Personal best';try{localStorage.setItem('kickdust4-'+course,JSON.stringify(record))}catch{}}}
+else if(b.x>=L){mode='finish';boost=0;b.rollSpeed=b.v;held=false;toast='Finish';if(!record||t<record.t){record={t,run};toast='Personal best';try{localStorage.setItem('kickdust7-'+course,JSON.stringify(record))}catch{}}}
 }
 function path(points,col,width=0){c.beginPath();for(let p of points)c.lineTo(...p);if(width){c.lineWidth=width;c.strokeStyle=col;c.stroke()}else{c.fillStyle=col;c.fill()}}
 function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
@@ -192,6 +215,23 @@ function particles(delta,pal,left){
  return true});
  c.globalAlpha=1;
 }
+function courseFlag(x,finish,scale){
+ const y=ground(x),s=finish?clamp(scale,24,49):clamp(scale,18,35);
+ c.save();c.translate(x,y);c.scale(s/scale,-s/scale);
+ const top=finish?-3.65:-2.45;
+ rect(-.067,top,.134,-top,ink);rect(-.035,top,.035,-top,white);
+ if(finish){
+  rect(-.055,top-.06,2.21,1.55,ink);
+  for(let i=0;i<6;i++)for(let j=0;j<4;j++)if((i+j)%2===0)rect(i*.35,top+j*.35,.35,.35,white);
+  rect(-.055,top+1.4,2.21,.65,gold);
+  c.scale(.01,.01);label('FINISH',105,(top+1.89)*100,46,ink,'center');
+ }else{
+  path([[0,top],[1.32,top],[1.06,top+.38],[1.32,top+.76],[0,top+.76]],ink);
+  path([[0,top+.05],[1.21,top+.05],[.98,top+.38],[1.21,top+.71],[0,top+.71]],red);
+  path([[.33,top+.19],[.55,top+.38],[.33,top+.57]],white,.105)
+ }
+ c.restore()
+}
 function scene(delta){
 let pal=themes[course],grad=c.createLinearGradient(0,0,0,H*.72);grad.addColorStop(0,pal[0]);grad.addColorStop(1,pal[1]);rect(0,0,W,H,grad);
 let unit=min(W/20,H/12),floorY=ground(cam),low=min(floorY,ground(cam+4),ground(cam+9),ground(cam+15)),gap=B.y-low;
@@ -227,8 +267,8 @@ for(let [a,b] of ditches){
  for(let j=0;j<6;j++)rect(x-.055,y+.35+.18*j,.19,.18,j%2?ink:gold);
  if(x===a-2){c.save();c.translate(x,y+1.65);c.scale(1/scale,-1/scale);rect(-28,-14,56,20,gold);label('DITCH',0,1,12,ink,'center');c.restore()}
  }}
-for(let x=max(0,Math.ceil(left/50)*50);x<=min(right,L);x+=50){
-let y=ground(x);rect(x,y,.055,1.75,ink);for(let k=0;k<8;k++)rect(x+k%4*.146,y+1.5+floor(k/4)*.146,.15,.15,x==L?(k+floor(k/4))%2?white:ink:red)}
+for(let x=max(0,Math.ceil((left-4)/50)*50);x<=right&&x<L-14;x+=50)courseFlag(x,false,scale);
+if(right>=L&&left<=L+6)courseFlag(L,true,scale);
 let pts=[];for(let i=floor(left*10)-1;i<=right*10+2;i++)pts.push([i/10,ground(i/10)]);
 path([...pts,[right+1,Y-50],[left-1,Y-50]],pal[6]);for(let i=floor(left*6);i<right*6;i++){let x=i/6;rect(x,ground(x)-.25-rnd(i)*3,.05+rnd(i+1)*.14,.045,pal[5])}
 path(pts,pal[5],.38);path(pts,pal[7],.16);path(pts,white,.035);
@@ -255,6 +295,12 @@ if(wide)stats.push(['RECORD',record?(record.t/240).toFixed(2)+' s':'—']);
 let span=wide?min(W*.62,720):W-16;
 rect(8,8,span,size*3.35,'#14252ce6');
 stats.forEach(([n,v],i)=>{let x=18+i*span/stats.length;label(n,x,10+size*1.21,size*.72,'#a9ceca');label(v,x,10+size*2.68,size*1.17)});
+const punch=surge>0&&shift<=0&&mode==='run',barW=wide?184:min(138,W*.41),barY=10+size*3.35;
+rect(8,barY,barW,31,'#14252ce6');
+label('G'+(gear+1),16,barY+21,16,punch?'#26ffcd':gold);
+const seg=(barW-47)/10;
+for(let k=0;k<10;k++)rect(46+k*seg,barY+10,seg-2,11,rev*10>k?(punch?'#26ffcd':k>=8?red:gold):'#526267');
+if(punch&&wide)label('SHIFT +',barW+17,barY+21,14,ink);
 let len=wide?W*.26:W*.54,xx=W-18-len,yy=wide?39:76;
 rect(xx-6,yy-14,len+12,33,'#14252ce6');path(Array.from({length:151},(_,i)=>[xx+len*i/150,yy+7-ground(i*L/150)*1.35]),white,1.6);dot(xx+len*min(B.x,L)/L,yy+7-ground(B.x)*1.35,5,red);
 for(let can of cans)if(!can.used){let x=xx+len*can.x/L;dot(x,yy+7-ground(can.x)*1.35,4,'#26ffcd')}
@@ -294,21 +340,13 @@ $('change').onclick=()=>$('clip').click();$('sound').onclick=()=>{muted=!muted;$
 function motor(delta){
  if(!ctx||!engine)return;
  mixMusic();
- const now=ctx.currentTime,gas=mode==='finish'?0:max(keys.w||0,held?my:0),speed=abs(B.v)*Math.pow(.36/B.r,.4);
- if(mode==='ready'){gear=0;rpm=0;shift=0}
- const previous=gear;
- if(B.g&&shift<=0){
-  if(speed>[6.5,11.5,17,24,Infinity][gear])gear++;
-  else if(speed<[0,4.8,9.4,14.8,21][gear])gear--;
- }
- if(previous!==gear)shift=previous<gear ? .16:.09;
- shift=max(0,shift-delta);
- const pull=clamp(speed/[7,12.5,18.5,26,34][gear],0,1);
+ const now=ctx.currentTime,gas=mode==='finish'?0:max(keys.w||0,held?my:0);
+ const pull=rev;
  let target=(boost ? .16:.04)+pull*(.53+.29*gas)+.12*gas;
- if(!B.g)target=gas?min(1,.70+speed*.014+.025*sin(t*.18)):target*.48;
- if(shift>.08)target*=.67;
+ if(!B.g)target=gas?min(1,.70+abs(B.v)*.014+.025*sin(t*.18)):target*.48;
+ if(shift>0)target*=.57;else if(surge>0)target+=surge*.14;
  rpm+=(target-rpm)*(1-Math.exp(-delta*(target>rpm?12:8)));
- const load=gas*(shift>.07 ? .32:1);
+ const load=gas*(shift>0 ? .32:1);
  vol.gain.setTargetAtTime((mode==='run'||(mode==='finish'&&B.v>.1))&&!muted&&!document.hidden ? .105+.245*load+.07*rpm : 0,now,.028);
  engine(now,rpm,load)
 }
@@ -361,6 +399,7 @@ $('clip').onchange=async e=>{
 };
 build();requestAnimationFrame(frame)
 </script></html>
+
 
 
 
