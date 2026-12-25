@@ -1,4 +1,4 @@
-# KickDust 0.6
+# KickDust 0.7.1
 
 **[Play KickDust in your browser](https://mullom-creator.github.io/KickDust/)**
 
@@ -26,4 +26,6 @@ Touch controls are available on small screens. For mouse riding, enable it below
 
 ## Tune the bike
 
-Open **Garage** to adjust each wheel, wheelbase, spring rate, drive and bounce. Changing the setup restarts the run. Try racing your ghost with a different setup. Best runs are saved in local browser storage when available.
+Open **Garage** to adjust each wheel, wheelbase, spring rate, gearing and bounce. Move **Gearing** left for quicker acceleration or right for higher top speed. The five-speed automatic gives a brief surge after each upshift.
+
+Changing the setup restarts the run. Try racing your ghost with a different setup. Best runs are saved in local browser storage when available.
