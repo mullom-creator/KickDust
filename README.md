@@ -1,8 +1,12 @@
-# Kickdust 0.5
+# KickDust 0.6
+
+**[Play KickDust in your browser](https://mullom-creator.github.io/KickDust/)**
 
 A side-scrolling dirt bike time trial with three courses, a tunable bike and a ghost of your fastest ride.
 
-## Play on your computer
+Each track has two green cans. Ride through one for an instant speed boost and 2.5 seconds of extra power. Each can works once per race. Your time locks in at the flag as the bike coasts to a stop and the rider celebrates.
+
+## Play offline
 
 Choose **Code → Download ZIP** on GitHub. Extract the ZIP and open **index.html** in a browser. Everything is included in that file, including the Redline soundtrack. No install or server needed.
 
